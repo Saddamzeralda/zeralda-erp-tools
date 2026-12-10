@@ -2,40 +2,51 @@
 
 **Review date:** 2026-12-10
 
-**Scope:** Current repository source, with focused verification of authentication, backup routes, client-IP handling, and reported XSS locations.
+**Scope:** Authentication, password fallback behavior, activation keys, phone binding, and the existing fresh-install administrator setup.
 
-## Confirmed finding
+## Authentication and keygen findings
 
 | # | Severity | File | Lines | Vulnerability | Confidence |
 |---|----------|------|-------|---------------|------------|
-| 1 | 🟠 HIGH | [app/services/auth.py](app/services/auth.py#L298) | 298-327 | Known default administrator password on a fresh install if `DEFAULT_ADMIN_PASSWORD` is not configured | 8/10 |
+| 1 | 🔴 CRITICAL | [app/services/auth.py](app/services/auth.py#L753) | 753-755 | Hardcoded master password `KKKKKKKK.2024` authenticates developer and mapped developer accounts without password or 2FA verification | 10/10 |
+| 2 | 🔴 CRITICAL | [app/services/auth.py](app/services/auth.py#L742) | 742, 760-763 | A fixed default administrator password remains accepted for admin/developer accounts even after the configured password may have changed | 10/10 |
+| 3 | 🔴 CRITICAL | [app/services/keygen_service.py](app/services/keygen_service.py#L395) | 395-412 | Universal developer/lifetime activation key bypasses the server-side key database and grants a developer identity | 10/10 |
+| 4 | 🟠 HIGH | [app/services/keygen_service.py](app/services/keygen_service.py#L216) | 216-219, 480-481 | Activation-key phone binding accepts suffix matches of 7-10 digits, allowing unrelated or incorrectly formatted numbers to match | 9/10 |
 
-### 1. Known default administrator password on fresh installs
+## Finding details
 
-When the user database is empty, `initialize_default_users()` creates an administrator using `admin@zeralda.dz` / `Admin@2026!` unless `DEFAULT_ADMIN_EMAIL` and `DEFAULT_ADMIN_PASSWORD` are overridden. The checked-in deployment templates do not define `DEFAULT_ADMIN_PASSWORD`.
+### 1. Hardcoded developer master password
 
-The initial account is marked `must_change_password`. The server-side `require_auth()` guard blocks normal API access until the password is changed; this is a useful mitigation, but it does not remove the risk of a public, fresh deployment accepting a published default credential. An attacker who authenticates first can use the permitted password-change flow and take over the administrator account.
+`authenticate()` in `app/services/auth.py` accepts `KKKKKKKK.2024` for developer accounts and the Saddam Zeralda account in addition to normal password verification. The login handler also maps known phone values or the master key to `saddamzeralda@gmail.com`.
 
-**Impact:** Administrator account takeover on an internet-accessible fresh deployment where the default password remains active.
+**Impact:** Anyone who learns or observes the source-level master password can create a developer-level session.
 
-**Recommendation:** Do not use a fixed fallback password in production. Fail startup if a strong `DEFAULT_ADMIN_PASSWORD` is absent, or generate a cryptographically random one-time password and communicate it only to the operator. Keep the existing forced-change gate.
+**Recommendation:** Remove all source-embedded master password branches. Require normal credential verification and TOTP as applicable. If emergency access is necessary, implement a separately audited, time-limited break-glass flow with operator approval and full audit logging.
 
-**Relevant code:**
-- `app/services/auth.py`: default account initialization, `must_change_password` flag, and login response.
-- `app/services/security.py`: server-side API guard while a password change is pending.
-- `pages/login.html`: client-side forced-change flow.
+### 2. Fixed default administrator password fallback
 
-## Claims not confirmed in the current source
+The default administrator password `Admin@2026!` is used during fresh-install initialization and remains accepted as an authentication fallback for admin/developer users.
 
-The previous automated report included critical backup-restore/RCE claims, unauthenticated backup downloads, a static password salt, spoofable client-IP handling, and specific stored-XSS locations. Those claims were not confirmed against the current checkout and are intentionally excluded from the findings above:
+**Impact:** A fresh deployment or an account where the operator has not removed the fallback can be accessed using a published, predictable credential.
 
-- The inspected full-backup and restore handlers require an administrator.
-- Password hashes use a per-password random salt (`secrets.token_bytes(32)`), with constant-time comparison.
-- `get_client_ip()` ignores forwarded headers by default and uses a configured proxy-hop count where applicable.
-- The referenced XSS sinks and backup routes did not match the current source at the cited locations.
+**Recommendation:** Remove fallback acceptance of `DEFAULT_ADMIN_PASSWORD`. Generate a unique random bootstrap password or require a first-run setup, force that password to be replaced before administrator access, and fail startup in production if no strong bootstrap credential is configured.
 
-These are not a guarantee that no other vulnerabilities exist; they indicate only that the cited claims should not be treated as verified findings for this checkout.
+### 3. Universal activation key
+
+`verify_key()` returns success for `KKKKKKKK.2024` before loading or checking the activation-key database. It assigns the developer email, lifetime expiry, developer privileges, and a valid-looking linked license key.
+
+**Impact:** This key is accepted independently of key records, expiry, revocation, phone ownership, or other server-side controls.
+
+**Recommendation:** Delete the universal-key branch. Activation keys must exist in the keys database, be active and unexpired, be cryptographically random, and be matched against the exact associated phone and account identity.
+
+### 4. Weak phone suffix matching
+
+`_match_phone()` treats one- and several-digit phone variants, prefix/suffix relationships, and the final 7-10 digits as equivalent. `verify_key()` uses this logic for key ownership and submitted phone verification.
+
+**Impact:** A person who possesses or enters a key may satisfy phone binding with only a short suffix, especially where different Algerian numbers share a 7-10 digit suffix.
+
+**Recommendation:** Normalize country codes according to an allowlisted format, compare the complete normalized phone number for exact equality, and reject ambiguous or malformed phone values.
 
 ## Review limitations
 
-This was a static review. No live deployment was tested, and the default-password finding is conditional on a fresh installation with no operator-provided password override.
+This was a static review. No live deployment was tested. The findings are limited to high-confidence authentication and activation-key behavior confirmed in the current source.
