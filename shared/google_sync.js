@@ -806,7 +806,9 @@
   }
 
   function tryAutoReconnect(cb) {
-    var savedToken = loadGoogleToken();
+    // Cloud persistence is now handled by Supabase PostgreSQL; skip background Drive OAuth popups.
+    if (cb) cb(false);
+    return;
 
     // No saved token at all — never connected
     if (!savedToken) {
