@@ -232,11 +232,11 @@ async def get_settings(request: Request):
     # look for app/handlers/data/ai_settings.json — a non-existent file — so
     # the GET endpoint always returned defaults and saved settings appeared lost.
     ai_cfg = _read_ai_settings(str(storage.DATA_DIR.parent))
-    provider = str(ai_cfg.get("provider", "freellm")).strip().lower()
+    provider = str(ai_cfg.get("provider", "gemini")).strip().lower()
     if provider not in PROVIDER_CONFIGS:
-        provider = "freellm"
-        ai_cfg["provider"] = "freellm"
-    defaults = {"provider": "freellm",
+        provider = "gemini"
+        ai_cfg["provider"] = "gemini"
+    defaults = {"provider": "gemini",
                 "features": {"web_search": True, "exec_actions": True, "file_analysis": True},
                 "ocr_engine": "ai",
                 "freellm_base_url": "http://localhost:31415/v1",
