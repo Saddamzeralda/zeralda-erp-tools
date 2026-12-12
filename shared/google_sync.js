@@ -2703,6 +2703,19 @@
   }
 
   var _googleSyncInitDone = false;
+  var _proactiveRefreshTimer = null;
+
+  function startProactiveTokenRefresh() {
+    if (_proactiveRefreshTimer) return;
+    // Proactively refresh Drive token every 45 minutes (before 1-hour expiry)
+    _proactiveRefreshTimer = setInterval(function () {
+      try {
+        if (isSignedIn() && typeof localStorage !== 'undefined' && localStorage.getItem('zeralda-google-disconnected') !== 'true') {
+          silentRefreshToken(function () {});
+        }
+      } catch (_) {}
+    }, 45 * 60 * 1000);
+  }
   var _googleSyncInitInProgress = false;
   var _googleSyncInitQueue = [];
 
