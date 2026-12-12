@@ -568,6 +568,17 @@
             </div>
         </div>
 
+        <script>
+            if (typeof window.showSection !== 'function') {
+                window.showSection = function(sectionId, element) {
+                    document.querySelectorAll('.settings-section').forEach(function(s) { s.classList.remove('active'); });
+                    var target = document.getElementById(sectionId);
+                    if (target) target.classList.add('active');
+                    document.querySelectorAll('.settings-nav-item').forEach(function(i) { i.classList.remove('active'); });
+                    if (element) element.classList.add('active');
+                };
+            }
+        </script>
         <div class="settings-nav">
             <div class="settings-nav-grid">
                 <div class="settings-nav-item" role="button" tabindex="0"
