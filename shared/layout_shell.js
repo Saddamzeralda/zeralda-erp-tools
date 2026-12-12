@@ -1728,6 +1728,14 @@
   });
   window.addEventListener('zdb-remote-company-change', renderCompanySwitcher);
   document.addEventListener('sharedLayoutLoaded', renderCompanySwitcher);
+  document.addEventListener('zeraldaStoreChange', function (e) {
+    try {
+      var keys = (e && e.detail && Array.isArray(e.detail.keys)) ? e.detail.keys : [];
+      if (keys.indexOf('zeralda-settings') !== -1 || keys.indexOf('zeralda-companies') !== -1) {
+        renderCompanySwitcher();
+      }
+    } catch (_) {}
+  });
 
   // Poll / retry for the first few seconds if companies are not yet loaded
   var retryCount = 0;
