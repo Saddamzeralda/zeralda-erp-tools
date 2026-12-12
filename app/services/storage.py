@@ -356,7 +356,13 @@ def read_store() -> Dict[str, Any]:
             try:
                 with _SessionLocal() as db:
                     result = db.execute(text("SELECT key, value FROM kv_store"))
-                    data = {row[0]: _sanitize_store_value(json.loads(row[1])) for row in result}
+                    data = {}
+                    for row in result:
+                        try:
+                            data[row[0]] = _sanitize_store_value(json.loads(row[1]))
+                        except Exception:
+                            if row[1] not in (None, ""):
+                                data[row[0]] = row[1]
                 # Warm the cache so a later DB failure can fall back here.
                 _store_cache = data
                 _store_cache_mtime_ns = _mtime_ns(DATA_FILE)
