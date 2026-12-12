@@ -2686,7 +2686,7 @@
   }
 
   function isConnected() {
-    return isSignedIn();
+    return isSignedIn() && hasValidToken();
   }
 
   function hasValidToken() {
