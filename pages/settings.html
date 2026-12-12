@@ -1784,25 +1784,25 @@
                     <span data-en="Instant Actions & Operations" data-ar="عمليات النسخ والمزامنة الفورية" data-fr="Actions instantanées et opérations">عمليات النسخ والمزامنة الفورية</span>
                 </h4>
                 <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
-                    <button class="btn btn-success" type="button" onclick="doGoogleBackup()" style="display:inline-flex; align-items:center; gap:8px; padding:10px 18px; font-weight:600;">
+                    <button class="btn btn-success" type="button" onclick="doGoogleBackup()" style="display:none; align-items:center; gap:8px; padding:10px 18px; font-weight:600;">
                         <i class="fas fa-cloud-upload-alt"></i> <span data-en="Create Drive Backup Now" data-ar="إنشاء نسخة احتياطية على Drive الآن" data-fr="Créer une sauvegarde sur Drive">إنشاء نسخة احتياطية على Drive الآن</span>
                     </button>
-                    <button class="btn btn-primary" type="button" onclick="doGooglePdfBackup()" style="display:inline-flex; align-items:center; gap:8px; padding:10px 18px; font-weight:600; background:linear-gradient(135deg,#dc2626,#b91c1c); border:none; color:#fff;">
+                    <button class="btn btn-primary" type="button" onclick="doGooglePdfBackup()" style="display:none; align-items:center; gap:8px; padding:10px 18px; font-weight:600; background:linear-gradient(135deg,#dc2626,#b91c1c); border:none; color:#fff;">
                         <i class="fas fa-file-pdf"></i> <span data-en="Save Organized PDF Report to Drive" data-ar="حفظ تقرير PDF شامل ومرتب على Drive" data-fr="Enregistrer le rapport PDF sur Drive">حفظ تقرير PDF شامل ومرتب على Drive</span>
                     </button>
                     <button class="btn btn-secondary" type="button" onclick="downloadFullErpPdf()" style="display:inline-flex; align-items:center; gap:8px; padding:10px 18px; font-weight:600; border:1px solid #dc2626; color:#dc2626; background:#fef2f2;">
                         <i class="fas fa-download"></i> <span data-en="Download Full PDF Report" data-ar="تنزيل التقرير الشامل PDF للجهاز" data-fr="Télécharger le rapport PDF complet">تنزيل التقرير الشامل PDF للجهاز</span>
                     </button>
-                    <button class="btn btn-warning" type="button" onclick="doGoogleRestore()" style="display:inline-flex; align-items:center; gap:8px; padding:10px 18px; font-weight:600;">
+                    <button class="btn btn-warning" type="button" onclick="doGoogleRestore()" style="display:none; align-items:center; gap:8px; padding:10px 18px; font-weight:600;">
                         <i class="fas fa-cloud-download-alt"></i> <span data-en="Restore Latest Backup" data-ar="استعادة أحدث نسخة من Drive" data-fr="Restaurer la dernière sauvegarde">استعادة أحدث نسخة من Drive</span>
                     </button>
-                    <button class="btn btn-secondary" type="button" onclick="retryGooglePendingSync()" style="display:inline-flex; align-items:center; gap:8px; padding:10px 16px;">
+                    <button class="btn btn-secondary" type="button" onclick="retryGooglePendingSync()" style="display:none; align-items:center; gap:8px; padding:10px 16px;">
                         <i class="fas fa-redo"></i> <span data-en="Retry Pending Sync" data-ar="إعادة مزامنة المعلقات" data-fr="Réessayer la sync en attente">إعادة مزامنة المعلقات</span>
                     </button>
-                    <button class="btn btn-info" type="button" onclick="syncGoogleContactsUI()" style="display:inline-flex; align-items:center; gap:8px; padding:10px 16px;">
+                    <button class="btn btn-info" type="button" onclick="syncGoogleContactsUI()" style="display:none; align-items:center; gap:8px; padding:10px 16px;">
                         <i class="fas fa-address-book"></i> <span data-en="Sync Customers to Google Contacts" data-ar="مزامنة العملاء مع Google Contacts" data-fr="Synchroniser les contacts">مزامنة العملاء مع Google Contacts</span>
                     </button>
-                    <button class="btn btn-danger" type="button" onclick="testGmailSend()" style="display:inline-flex; align-items:center; gap:8px; padding:10px 16px;">
+                    <button class="btn btn-danger" type="button" onclick="testGmailSend()" style="display:none; align-items:center; gap:8px; padding:10px 16px;">
                         <i class="fas fa-paper-plane"></i> <span data-en="Send Test Email (Gmail)" data-ar="إرسال بريد تجريبي (Gmail)" data-fr="Envoyer email test">إرسال بريد تجريبي (Gmail)</span>
                     </button>
                 </div>
@@ -1820,7 +1820,7 @@
                             </div>
                         </div>
                         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                            <button class="btn" type="button" onclick="doBackupOrganizedInvoicesToDrive()" style="background:#059669; color:#fff; font-weight:600; padding:10px 18px; border-radius:8px; border:none; display:inline-flex; align-items:center; gap:8px; box-shadow:0 2px 6px rgba(5,150,105,0.25);">
+                            <button class="btn" type="button" onclick="doBackupOrganizedInvoicesToDrive()" style="display:none; background:#059669; color:#fff; font-weight:600; padding:10px 18px; border-radius:8px; border:none; align-items:center; gap:8px; box-shadow:0 2px 6px rgba(5,150,105,0.25);">
                                 <i class="fab fa-google-drive"></i> <span>حفظ الفواتير في مجلدات على Drive</span>
                             </button>
                             <button class="btn" type="button" onclick="doDownloadOrganizedInvoicesZip()" style="background:#0284c7; color:#fff; font-weight:600; padding:10px 18px; border-radius:8px; border:none; display:inline-flex; align-items:center; gap:8px; box-shadow:0 2px 6px rgba(2,132,199,0.25);">
@@ -1831,7 +1831,7 @@
                 </div>
 
                 <!-- Automation Checkboxes -->
-                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px; margin-top:14px; display:flex; flex-direction:column; gap:10px;">
+                <div style="display:none; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px; margin-top:14px; flex-direction:column; gap:10px;">
                     <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:600; color:#1e293b;">
                         <input id="backupAutoEnabled" type="checkbox" style="width:18px; height:18px;" onchange="saveGoogleAutoBackupSettings()">
                         <span data-en="Automatically backup to Google Drive on every save" data-ar="تفعيل النسخ الاحتياطي التلقائي إلى Google Drive عند كل عملية حفظ" data-fr="Sauvegarde automatique sur Google Drive à chaque enregistrement">تفعيل النسخ الاحتياطي التلقائي إلى Google Drive عند كل عملية حفظ</span>
