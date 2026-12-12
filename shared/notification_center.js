@@ -1539,27 +1539,27 @@
 
       <!-- Filter Tabs -->
       <div class="notif-filter-tabs">
-        <button class="notif-filter-tab ${activeFilter === 'all' ? 'active' : ''}" type="button" onclick="window.ZeraldaNotifications.setFilter('all')">
+        <button class="notif-filter-tab ${activeFilter === 'all' ? 'active' : ''}" type="button" onclick="event.stopPropagation(); window.ZeraldaNotifications.setFilter('all')">
           <i class="fas fa-layer-group"></i>
           <span>${_t('tab_all')}</span>
           <span>(${countAll})</span>
         </button>
-        <button class="notif-filter-tab ${activeFilter === 'tenders' ? 'active' : ''}" type="button" onclick="window.ZeraldaNotifications.setFilter('tenders')">
+        <button class="notif-filter-tab ${activeFilter === 'tenders' ? 'active' : ''}" type="button" onclick="event.stopPropagation(); window.ZeraldaNotifications.setFilter('tenders')">
           <i class="fas fa-file-contract"></i>
           <span>${_t('tab_tenders')}</span>
           <span>(${countTenders})</span>
         </button>
-        <button class="notif-filter-tab ${activeFilter === 'portal' ? 'active' : ''}" type="button" onclick="window.ZeraldaNotifications.setFilter('portal')">
+        <button class="notif-filter-tab ${activeFilter === 'portal' ? 'active' : ''}" type="button" onclick="event.stopPropagation(); window.ZeraldaNotifications.setFilter('portal')">
           <i class="fas fa-bullhorn"></i>
           <span>${_t('tab_portal')}</span>
           <span>(${countPortal})</span>
         </button>
-        <button class="notif-filter-tab ${activeFilter === 'stock' ? 'active' : ''}" type="button" onclick="window.ZeraldaNotifications.setFilter('stock')">
+        <button class="notif-filter-tab ${activeFilter === 'stock' ? 'active' : ''}" type="button" onclick="event.stopPropagation(); window.ZeraldaNotifications.setFilter('stock')">
           <i class="fas fa-boxes"></i>
           <span>${_t('tab_stock')}</span>
           <span>(${countStock})</span>
         </button>
-        <button class="notif-filter-tab ${activeFilter === 'invoices' ? 'active' : ''}" type="button" onclick="window.ZeraldaNotifications.setFilter('invoices')">
+        <button class="notif-filter-tab ${activeFilter === 'invoices' ? 'active' : ''}" type="button" onclick="event.stopPropagation(); window.ZeraldaNotifications.setFilter('invoices')">
           <i class="fas fa-file-invoice-dollar"></i>
           <span>${_t('tab_invoices')}</span>
           <span>(${countInvoices})</span>
