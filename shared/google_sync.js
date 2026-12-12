@@ -786,8 +786,14 @@
     }
 
     // prompt:'' = silent refresh (no consent dialog, no popup if session active)
+    // Pass login_hint from saved profile so Google doesn't pop up "Choose an account"
     try {
-      tokenClient.requestAccessToken({ prompt: '' });
+      var reqOpts = { prompt: '' };
+      try {
+        var prof = loadGoogleProfile();
+        if (prof && prof.email) reqOpts.login_hint = prof.email;
+      } catch (_) {}
+      tokenClient.requestAccessToken(reqOpts);
     } catch (e) {
       if (_silentRefreshTimeout) {
         clearTimeout(_silentRefreshTimeout);
@@ -814,6 +820,16 @@
         if (cb) cb(false);
         return;
       }
+      // Cross-page session cooldown: avoid repeating Google account chooser on every page navigation
+      try {
+        var lastAttempt = parseInt(sessionStorage.getItem('zeralda_gis_silent_ts') || '0', 10);
+        if (lastAttempt && (Date.now() - lastAttempt) < 10 * 60 * 1000) {
+          _autoReconnectAttempted = true;
+          if (cb) cb(false);
+          return;
+        }
+        sessionStorage.setItem('zeralda_gis_silent_ts', String(Date.now()));
+      } catch (_) {}
       _autoReconnectAttempted = true;
       silentRefreshToken(function (ok) {
         if (ok) {
