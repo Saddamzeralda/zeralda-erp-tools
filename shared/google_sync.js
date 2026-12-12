@@ -2729,6 +2729,11 @@
   }
 
   function init(callbacks) {
+    // Google Drive sync is permanently disabled in favor of Supabase PostgreSQL.
+    if (callbacks && typeof callbacks.onReady === 'function') {
+      try { callbacks.onReady(false); } catch (_) {}
+    }
+    return;
     callbacks = callbacks || {};
     if (typeof callbacks.onReady === 'function') {
       _googleSyncInitQueue.push(callbacks.onReady);
