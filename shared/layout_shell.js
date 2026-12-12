@@ -1052,6 +1052,9 @@
         }
         applyActiveMenu(activePage);
         applyLayoutLanguage();
+        if (window.UnifiedI18N && typeof window.UnifiedI18N.applyTranslations === 'function') {
+          try { window.UnifiedI18N.applyTranslations(); } catch (_) {}
+        }
         applySidebarState();
         applyLayoutGeometry();
         updateDateTime();

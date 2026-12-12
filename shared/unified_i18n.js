@@ -477,6 +477,21 @@
         }
       } catch (_) {}
     });
+
+    // مزامنة الترجمة عند اكتمال حقن التخطيط المشترك أو تغير اللغة من layout_shell
+    var _handlingLayoutLang = false;
+    document.addEventListener('layoutLanguageChanged', function (e) {
+      if (_handlingLayoutLang) return;
+      try {
+        var nextLang = (e && e.detail && e.detail.language) ? e.detail.language : getCurrentLang();
+        if (SUPPORTED.indexOf(nextLang) !== -1 && nextLang !== _currentLang) {
+          _handlingLayoutLang = true;
+          applyUnifiedTranslations(nextLang);
+        }
+      } catch (_) {} finally {
+        _handlingLayoutLang = false;
+      }
+    });
   }
 
   // ── تصدير واجهة برمجة التطبيقات API ──
