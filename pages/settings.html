@@ -1634,11 +1634,9 @@
                         <label style="display:block;font-weight:600;margin-bottom:6px;color:#374151;" data-en="Provider" data-ar="المزود" data-fr="Fournisseur">Provider</label>
                         <select id="aiProvider" onchange="onAiProviderChange()" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;">
                             <option value="gemini" selected>✨ Google Gemini (مجاني وسريع / يدعم الصور والرؤية)</option>
-                            <option value="groq">⚡ Groq (فائق السرعة / Llama 3.3)</option>
-                            <option value="freellm">🆓 FreeLLM API (متوافق مع OpenAI)</option>
                             <option value="disabled">🚫 Disabled (معطل)</option>
                         </select>
-                        <small style="color:#6b7280;display:block;margin-top:6px;" data-en="Supported AI Providers: Google Gemini (recommended for Vision & OCR) and Groq (ultra-fast LPU inference)." data-ar="المزودات المعتمدة: Google Gemini (موصى به للرؤية وقراءة الفواتير) و Groq (فائق السرعة)." data-fr="Fournisseurs pris en charge : Google Gemini et Groq.">المزودات المعتمدة: Google Gemini (موصى به للرؤية وقراءة الفواتير) و Groq (فائق السرعة).</small>
+                        <small style="color:#6b7280;display:block;margin-top:6px;" data-en="Official AI Provider: Google Gemini (Vision, OCR & Smart Assistant)." data-ar="المزود المعتمد: Google Gemini (الرؤية، قراءة الفواتير، والمساعد الذكي)." data-fr="Fournisseur IA officiel : Google Gemini (Vision, OCR et Assistant).">المزود المعتمد: Google Gemini (الرؤية، قراءة الفواتير، والمساعد الذكي).</small>
                     </div>
                     <div style="flex:0 0 auto;">
                         <button type="button" class="btn btn-secondary" onclick="testAiProvider()" style="padding:10px 16px;font-size:13px;white-space:nowrap;background:#f3f4f6;color:#374151;border:1px solid #d1d5db;border-radius:8px;cursor:pointer;"><i class="fas fa-vial"></i> <span data-en="Test Provider" data-ar="اختبار المزود" data-fr="Tester le fournisseur">Test Provider</span></button>
