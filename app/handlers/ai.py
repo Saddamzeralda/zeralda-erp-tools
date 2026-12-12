@@ -155,6 +155,62 @@ async def status():
         return {"ok": False, "provider": "unknown", "configured": False, "error": str(exc)}
 
 
+@router.post("/models")
+async def list_ai_models(request: Request):
+    require_auth(request, required_role="admin")
+    from app.services.cloud_ai_service import (
+        PROVIDER_CONFIGS,
+        _ai_urlopen,
+        _openai_headers,
+        _read_ai_settings,
+        _is_safe_ai_url,
+    )
+    from urllib.parse import urlparse
+    import os
+
+    data = await read_json_body(request, max_bytes=8192)
+    ai_cfg = _read_ai_settings(str(storage.DATA_DIR.parent))
+    if str(ai_cfg.get("provider", "freellm")).strip().lower() != "freellm":
+        raise HTTPException(400, detail={"ok": False, "error": "FreeLLM is not the selected provider"})
+
+    base_url = str(data.get("base_url") or ai_cfg.get("freellm_base_url") or PROVIDER_CONFIGS["freellm"]["base_url"]).strip()
+    parsed = urlparse(base_url)
+    if (
+        not _is_safe_ai_url(base_url, allow_local=True)
+        or not parsed.path.rstrip("/").endswith("/v1")
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise HTTPException(400, detail={"ok": False, "error": "Enter a valid OpenAI-compatible base URL ending in /v1"})
+
+    api_key = str(data.get("api_key") or ai_cfg.get("freellm_api_key") or os.getenv("FREELLM_API_KEY", ""))
+    from urllib.request import Request as UrlRequest
+    req = UrlRequest(base_url.rstrip("/") + "/models", headers=_openai_headers(api_key), method="GET")
+    try:
+        with _ai_urlopen(req, timeout=15) as response:
+            if response.getcode() >= 400:
+                raise HTTPException(502, detail={"ok": False, "error": f"FreeLLM returned HTTP {response.getcode()}"})
+            raw = response.read(1024 * 1024 + 1)
+            if len(raw) > 1024 * 1024:
+                raise HTTPException(502, detail={"ok": False, "error": "FreeLLM model response exceeded 1 MB"})
+            result = json.loads(raw.decode("utf-8", errors="replace"))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, detail={"ok": False, "error": f"Could not load FreeLLM models: {exc}"})
+
+    records = result.get("data", result.get("models", [])) if isinstance(result, dict) else []
+    model_ids = []
+    if isinstance(records, list):
+        for item in records[:500]:
+            model_id = item.get("id") if isinstance(item, dict) else item
+            if isinstance(model_id, str) and model_id.strip() and model_id.strip() not in model_ids:
+                model_ids.append(model_id.strip())
+    return {"ok": True, "models": model_ids}
+
+
 # ── Settings ───────────────────────────────────────────────────────────────
 @router.get("/settings")
 async def get_settings(request: Request):
@@ -176,14 +232,15 @@ async def get_settings(request: Request):
     # look for app/handlers/data/ai_settings.json — a non-existent file — so
     # the GET endpoint always returned defaults and saved settings appeared lost.
     ai_cfg = _read_ai_settings(str(storage.DATA_DIR.parent))
-    provider = str(ai_cfg.get("provider", "gemini")).strip().lower()
+    provider = str(ai_cfg.get("provider", "freellm")).strip().lower()
     if provider not in PROVIDER_CONFIGS:
-        provider = "gemini"
-        ai_cfg["provider"] = "gemini"
+        provider = "freellm"
+        ai_cfg["provider"] = "freellm"
     defaults = {"provider": "freellm",
                 "features": {"web_search": True, "exec_actions": True, "file_analysis": True},
                 "ocr_engine": "ai",
-                "freellm_base_url": "http://localhost:7070/v1"}
+                "freellm_base_url": "http://localhost:31415/v1",
+                "freellm_preset": "localhost"}
     for pname, pcfg in PROVIDER_CONFIGS.items():
         if pcfg.get("api_key_field"):
             defaults[pcfg["api_key_field"]] = ai_cfg.get(pcfg["api_key_field"], "")
@@ -192,6 +249,9 @@ async def get_settings(request: Request):
     from app.services.auth import AI_PERMISSIONS
     defaults["role_permissions"] = {r: dict(p) for r, p in AI_PERMISSIONS.items()}
     defaults.update(ai_cfg)
+    defaults["freellm_api_key_saved"] = bool(defaults.get("freellm_api_key"))
+    defaults["freellm_api_key_configured"] = bool(defaults.get("freellm_api_key") or os.getenv("FREELLM_API_KEY"))
+    defaults["freellm_api_key"] = ""
     # Security: mask API keys for non-admin viewers so the GET endpoint never
     # leaks secrets to lower-privileged roles. Admins still see the full
     # (DPAPI-encrypted) value so they can verify configuration.
@@ -210,7 +270,8 @@ async def save_settings(request: Request):
     user = require_auth(request, required_role="admin")
     data = await read_json_body(request)
 
-    allowed_keys = ["provider", "features", "role_permissions", "ocr_engine", "freellm_base_url"]
+    allowed_keys = ["provider", "features", "role_permissions", "ocr_engine",
+                    "freellm_base_url", "freellm_preset", "remove_freellm_api_key"]
     for pcfg in PROVIDER_CONFIGS.values():
         if pcfg.get("api_key_field"):
             allowed_keys.append(pcfg["api_key_field"])
@@ -225,7 +286,31 @@ async def save_settings(request: Request):
     except (OSError, json.JSONDecodeError):
         current = {}
 
-    current.update({k: v for k, v in data.items() if k in allowed_keys})
+    remove_freellm_api_key = data.get("remove_freellm_api_key") is True
+    current.update({
+        k: v for k, v in data.items()
+        if k in allowed_keys and k not in ("remove_freellm_api_key", "freellm_api_key")
+    })
+    if remove_freellm_api_key:
+        current["freellm_api_key"] = ""
+    elif isinstance(data.get("freellm_api_key"), str) and data["freellm_api_key"].strip():
+        current["freellm_api_key"] = data["freellm_api_key"].strip()
+    elif "freellm_api_key" in current and not current["freellm_api_key"]:
+        current.pop("freellm_api_key", None)
+    if current.get("provider") == "freellm":
+        from app.services.cloud_ai_service import _is_safe_ai_url
+        from urllib.parse import urlparse
+        freellm_url = str(current.get("freellm_base_url") or "").strip()
+        parsed_url = urlparse(freellm_url)
+        if (
+            not _is_safe_ai_url(freellm_url, allow_local=True)
+            or not parsed_url.path.rstrip("/").endswith("/v1")
+            or parsed_url.username
+            or parsed_url.password
+            or parsed_url.query
+            or parsed_url.fragment
+        ):
+            raise HTTPException(400, detail={"ok": False, "error": "FreeLLM base URL must be a valid OpenAI-compatible URL ending in /v1"})
     for pcfg in PROVIDER_CONFIGS.values():
         k = pcfg.get("api_key_field")
         if k and isinstance(current.get(k), str) and not current[k].startswith(_DPAPI_PREFIX):

@@ -10,7 +10,7 @@ if str(ROOT) not in sys.path:
 from app.services import auth
 
 USERS_FILE = ROOT / 'data' / 'users.json'
-NEW_PASSWORD = os.getenv('ZERALDA_ADMIN_RESET_PASSWORD', 'Admin@2026!')
+NEW_PASSWORD = os.getenv('ZERALDA_ADMIN_RESET_PASSWORD', '').strip()
 def find_admin_email(users: dict) -> str:
     # 1. CLI argument if passed
     if len(sys.argv) > 1 and "@" in sys.argv[1]:
@@ -27,6 +27,10 @@ def find_admin_email(users: dict) -> str:
 
 
 def main() -> int:
+    if not NEW_PASSWORD:
+        print("[RESET] ZERALDA_ADMIN_RESET_PASSWORD is required")
+        return 1
+
     if not USERS_FILE.exists():
         print("[RESET] users.json not found")
         return 1

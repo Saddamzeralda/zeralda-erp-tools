@@ -2140,7 +2140,7 @@
         if (err) err.textContent = 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل وتكون قوية';
         return;
       }
-      if (p1 === _forcePwdCurrentPwd || p1 === 'Admin@2026!') {
+      if (p1 === _forcePwdCurrentPwd) {
         if (err) err.textContent = 'لا يمكن استخدام كلمة المرور الافتراضية؛ يرجى اختيار كلمة سر قوية ومختلفة';
         return;
       }
@@ -2156,7 +2156,7 @@
           'X-Requested-With': 'XMLHttpRequest'
         },
         body: JSON.stringify({
-          current_password: _forcePwdCurrentPwd || 'Admin@2026!',
+          current_password: _forcePwdCurrentPwd,
           new_password: p1
         })
       }).then(function (res) {

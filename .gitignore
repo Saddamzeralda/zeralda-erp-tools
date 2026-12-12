@@ -60,6 +60,7 @@ launcher/*.exe
 
 # ملفات مؤقتة وتجريبية
 test_*.py
+!tests/test_antigravity_freellm_bridge.py
 !test_ocr_system.py
 !test_real_invoice.py
 !test_invoice_add.py

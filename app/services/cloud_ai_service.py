@@ -558,8 +558,8 @@ PROVIDER_CONFIGS: Dict[str, Dict[str, Any]] = {
         'api_key_field': 'freellm_api_key',
         'model_field': 'freellm_model',
         'default_model': 'auto',
-        'base_url': 'http://localhost:7070/v1',
-        'requires_api_key': False,
+        'base_url': 'http://localhost:31415/v1',
+        'requires_api_key': True,
         'openai_compatible': True,
         'icon': '🆓'
     },
@@ -1289,27 +1289,13 @@ def get_cloud_status() -> Dict[str, Any]:
         return {'ok': False, 'provider': 'disabled', 'configured': False, 'error': 'AI is disabled'}
 
     configured = bool(api_key)
-    if provider == 'freellm' and not configured:
-        hostname = (urllib.parse.urlparse(provider_info.get('base_url', '')).hostname or '').lower()
-        is_local = hostname in ('localhost', '127.0.0.1', '::1')
-        if not is_local:
-            try:
-                import ipaddress
-                ip = ipaddress.ip_address(hostname)
-                is_local = ip.is_private or ip.is_loopback or ip.is_link_local
-            except ValueError:
-                pass
-        configured = is_local and _is_safe_ai_url(provider_info.get('base_url', ''), allow_local=True)
 
     return {
         'ok': configured,
         'provider': provider,
         'model': model,
         'configured': configured,
-        'error': None if configured else (
-            'FreeLLM API key is required for a remote endpoint.'
-            if provider == 'freellm' else f'{cfg["name"]} API key missing in settings.'
-        )
+        'error': None if configured else f'{cfg["name"]} API key missing in settings.'
     }
 
 

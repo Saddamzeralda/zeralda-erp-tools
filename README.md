@@ -254,6 +254,23 @@ HUGGINGFACE_API_KEY=your-key
 HUGGINGFACE_MODEL=mistralai/Mistral-7B-Instruct-v0.2
 ```
 
+### ربط Antigravity بواجهة FreeLLM المحلية
+
+شغّل الجسر من PowerShell، مع وضع المفتاح في متغير بيئة بدل حفظه في ملف:
+```powershell
+$env:FREELLM_API_KEY = "PASTE_YOUR_ROTATED_KEY_HERE"
+python scripts\antigravity_freellm_bridge.py
+```
+
+في إعداد مزوّد OpenAI-compatible داخل Antigravity استخدم:
+- **Base URL:** `http://127.0.0.1:31416/v1`
+- **API key:** `local-bridge` (قيمة محلية؛ الجسر يستبدلها بمفتاح FreeLLM)
+- **Model:** اختر اسم نموذج تدعمه واجهة FreeLLM.
+
+يمرّر الجسر طلبات `/v1`، بما فيها chat completions وresponses وmessages وembeddings،
+إلى `http://127.0.0.1:31415/v1` مع دعم تدفق الاستجابات. يستمع على loopback فقط.
+أوقفه بـ `Ctrl+C`. إذا كان المفتاح الذي سبق مشاركته حقيقيًا، أبطله وأنشئ مفتاحًا جديدًا.
+
 ---
 
 ## اختصارات لوحة المفاتيح

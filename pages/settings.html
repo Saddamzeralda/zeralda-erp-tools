@@ -1653,19 +1653,22 @@
                     <div id="freellmSettings" style="display:none;">
                         <label style="display:block;font-weight:600;margin-bottom:6px;color:#374151;">Preset</label>
                         <select id="freellmPreset" onchange="onFreellmPresetChange()" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:white;">
-                            <option value="localhost">FreeLLM Localhost</option>
+                            <option value="cloud">FreeLLM Cloud</option>
+                            <option value="localhost" selected>Localhost</option>
                             <option value="custom">Custom</option>
                         </select>
                         <label style="display:block;font-weight:600;margin:10px 0 6px;color:#374151;" for="freellmBaseUrl">Endpoint base URL</label>
-                        <input type="url" id="freellmBaseUrl" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;" placeholder="http://localhost:7070/v1" value="http://localhost:7070/v1">
-                        <small style="color:#6b7280;display:block;margin-top:4px;">Use the OpenAI-compatible base URL, including /v1.</small>
+                        <input type="url" id="freellmBaseUrl" value="http://localhost:31415/v1" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;" placeholder="https://your-freellm-endpoint/v1">
+                        <small style="color:#6b7280;display:block;margin-top:4px;">Use the OpenAI-compatible base URL, including /v1. Local FreeLLM API uses port 31415.</small>
                     </div>
                     <div>
                         <label style="display:block;font-weight:600;margin-bottom:6px;color:#374151;" id="cloudApiKeyLabel" data-en="API Key" data-ar="مفتاح API" data-fr="Clé API">API Key</label>
-                        <input type="text" id="cloudApiKey" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;" placeholder="sk-..." data-en-placeholder="sk-..." data-ar-placeholder="sk-..." data-fr-placeholder="sk-...">
+                        <input type="password" id="cloudApiKey" autocomplete="new-password" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;" placeholder="sk-..." data-en-placeholder="sk-..." data-ar-placeholder="sk-..." data-fr-placeholder="sk-...">
                         <div style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                             <small style="color:#6b7280;" id="cloudApiKeyHelp" data-en="Enter your API key from the provider dashboard." data-ar="أدخل مفتاح API من لوحة تحكم المزود." data-fr="Entrez votre clé API depuis le tableau de bord du fournisseur.">Enter your API key from the provider dashboard.</small>
                             <a id="cloudApiKeyLink" href="#" target="_blank" rel="noopener noreferrer" style="color:#2563eb;font-size:12px;text-decoration:none;display:none;"></a>
+                            <span id="freellmKeyStatus" style="color:#6b7280;font-size:12px;display:none;">Checking saved key…</span>
+                            <button type="button" id="freellmRemoveKey" onclick="removeFreellmSavedKey()" style="display:none;padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;background:#fff;cursor:pointer;">Remove saved API key</button>
                         </div>
                     </div>
                     <div>
@@ -1673,6 +1676,12 @@
                         <input type="text" id="cloudModel" list="cloudModelList" autocomplete="off" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:white;" placeholder="auto">
                         <datalist id="cloudModelList"></datalist>
                         <small style="color:#6b7280;display:block;margin-top:4px;" id="cloudModelHelp" data-en="Leave blank for the default model. For Groq use: llama-3.1-8b-instant. For Gemini use: gemini-2.5-flash." data-ar="اترك فارغاً للنموذج الافتراضي. لـ Groq استخدم: llama-3.1-8b-instant. لـ Gemini استخدم: gemini-2.0-flash." data-fr="Laissez vide pour le modèle par défaut. Pour Groq : llama-3.1-8b-instant. Pour Gemini : gemini-2.0-flash.">Leave blank for the default model. For Groq use: llama-3.1-8b-instant. For Gemini use: gemini-2.5-flash.</small>
+                        <div id="freellmModelControls" style="display:none;margin-top:8px;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <button type="button" onclick="refreshFreellmModels()" style="padding:7px 11px;border:1px solid #d1d5db;border-radius:6px;background:#fff;cursor:pointer;">Search models</button>
+                            <button type="button" onclick="resetFreellmSettings()" style="padding:7px 11px;border:1px solid #d1d5db;border-radius:6px;background:#fff;cursor:pointer;">Reset</button>
+                            <small id="freellmModelsStatus" style="color:#6b7280;">Model list refreshes automatically every 30 seconds.</small>
+                        </div>
+                        <small id="freellmAutoModelHelp" style="display:none;color:#6b7280;margin-top:4px;">FreeLLM Auto Router Best (router picks the best available model). Or enter a model ID manually.</small>
                     </div>
                     <div>
                         <label style="display:block;font-weight:600;margin-bottom:6px;color:#374151;" data-en="OCR Engine" data-ar="محرك OCR" data-fr="Moteur OCR">OCR Engine</label>
@@ -2473,17 +2482,6 @@
             var model = modelEl ? modelEl.value.trim() : '';
             var freellmEndpointEl = document.getElementById('freellmBaseUrl');
             var freellmEndpoint = freellmEndpointEl ? freellmEndpointEl.value.trim() : '';
-            var freellmLocal = false;
-            if (provider === 'freellm') {
-                try {
-                    var endpointUrl = new URL(freellmEndpoint);
-                    var endpointHost = endpointUrl.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-                    freellmLocal = endpointHost === 'localhost' || endpointHost === '::1' ||
-                        /^127\./.test(endpointHost) || /^10\./.test(endpointHost) ||
-                        /^192\.168\./.test(endpointHost) ||
-                        /^172\.(1[6-9]|2\d|3[01])\./.test(endpointHost);
-                } catch (e) {}
-            }
 
             // Clear previous results
             var resultDiv = document.getElementById('testResult');
@@ -2506,9 +2504,7 @@
             }
 
             // 2. Check API key with comprehensive validation
-            if (!apiKey && provider === 'freellm' && freellmLocal) {
-                validationResults.push('✅ API key optional for local endpoint');
-            } else if (!apiKey) {
+            if (!apiKey) {
                 validationResults.push('❌ No API key entered');
                 allValid = false;
             } else {
@@ -2693,6 +2689,10 @@
 
         var _aiKeysCache = {};
         var _aiModelsCache = {};
+        var _freellmSavedKey = false;
+        var _freellmModelsTimer = null;
+        var _freellmModelsRequest = null;
+        var FREELLM_LOCAL_URL = 'http://localhost:31415/v1';
 
         var PROVIDER_API_LINKS = {
             gemini: {url: 'https://aistudio.google.com/app/apikey', label_en: 'Get Gemini API Key', label_ar: 'احصل على مفتاح Gemini', label_fr: 'Obtenir clé Gemini'},
@@ -2703,7 +2703,80 @@
             var preset = document.getElementById('freellmPreset');
             var endpoint = document.getElementById('freellmBaseUrl');
             if (!preset || !endpoint) return;
-            if (preset.value === 'localhost') endpoint.value = 'http://localhost:7070/v1';
+            if (preset.value === 'localhost') {
+                endpoint.value = FREELLM_LOCAL_URL;
+            } else if (preset.value === 'cloud' && endpoint.value === FREELLM_LOCAL_URL) {
+                endpoint.value = '';
+            }
+            if (document.getElementById('aiProvider').value === 'freellm') refreshFreellmModels();
+        };
+
+        window.removeFreellmSavedKey = function() {
+            if (!window.confirm('Remove the saved FreeLLM API key?')) return;
+            fetch('/api/ai/settings', {
+                method: 'POST',
+                headers: Object.assign({'Content-Type': 'application/json'}, _getAuthHeaders()),
+                body: JSON.stringify({remove_freellm_api_key: true})
+            }).then(function(response) {
+                return response.json().then(function(data) {
+                    if (!response.ok || !data.ok) throw new Error(data.error || 'Could not remove the saved API key');
+                    _freellmSavedKey = false;
+                    var status = document.getElementById('freellmKeyStatus');
+                    var removeButton = document.getElementById('freellmRemoveKey');
+                    if (status) { status.textContent = 'No saved API key'; status.style.display = 'inline'; }
+                    if (removeButton) removeButton.style.display = 'none';
+                    showToast('Saved FreeLLM API key removed', 'success', 2000);
+                });
+            }).catch(function(error) {
+                showToast('Could not remove saved API key: ' + error.message, 'error', 4000);
+            });
+        };
+
+        window.refreshFreellmModels = function() {
+            var status = document.getElementById('freellmModelsStatus');
+            var datalist = document.getElementById('cloudModelList');
+            if (!status || !datalist) return;
+            if (_freellmModelsRequest) _freellmModelsRequest.abort();
+            _freellmModelsRequest = new AbortController();
+            status.textContent = 'Searching models…';
+            var baseUrl = document.getElementById('freellmBaseUrl');
+            var apiKey = document.getElementById('cloudApiKey');
+            fetch('/api/ai/models', {
+                method: 'POST',
+                headers: Object.assign({'Content-Type': 'application/json'}, _getAuthHeaders()),
+                body: JSON.stringify({
+                    base_url: baseUrl ? baseUrl.value.trim() : '',
+                    api_key: apiKey ? apiKey.value.trim() : ''
+                }),
+                signal: _freellmModelsRequest.signal
+            }).then(function(response) {
+                return response.json().then(function(data) {
+                    if (!response.ok || !data.ok) throw new Error(data.detail && data.detail.error || data.error || 'Could not load models');
+                    datalist.innerHTML = '';
+                    var models = ['auto'].concat(data.models || []);
+                    Array.from(new Set(models)).forEach(function(model) {
+                        var option = document.createElement('option');
+                        option.value = model;
+                        option.label = model === 'auto' ? 'FreeLLM Auto Router Best (router picks the best available model)' : model;
+                        datalist.appendChild(option);
+                    });
+                    status.textContent = (data.models || []).length ?
+                        'Model list refreshed. Automatically refreshes every 30 seconds.' :
+                        'No models returned; enter a model ID manually.';
+                });
+            }).catch(function(error) {
+                if (error.name !== 'AbortError') status.textContent = error.message + ' You can still enter a model ID manually.';
+            });
+        };
+
+        window.resetFreellmSettings = function() {
+            var preset = document.getElementById('freellmPreset');
+            var endpoint = document.getElementById('freellmBaseUrl');
+            var model = document.getElementById('cloudModel');
+            if (preset) preset.value = 'localhost';
+            if (endpoint) endpoint.value = FREELLM_LOCAL_URL;
+            if (model) model.value = 'auto';
+            refreshFreellmModels();
         };
 
         window.onAiProviderChange = function() {
@@ -2712,6 +2785,18 @@
             if (cloudSettings) cloudSettings.style.display = (provider === 'disabled') ? 'none' : 'block';
             var freellmSettings = document.getElementById('freellmSettings');
             if (freellmSettings) freellmSettings.style.display = (provider === 'freellm') ? 'block' : 'none';
+            var freellmModelControls = document.getElementById('freellmModelControls');
+            if (freellmModelControls) freellmModelControls.style.display = (provider === 'freellm') ? 'flex' : 'none';
+            var freellmAutoHelp = document.getElementById('freellmAutoModelHelp');
+            if (freellmAutoHelp) freellmAutoHelp.style.display = (provider === 'freellm') ? 'block' : 'none';
+            var freellmKeyStatus = document.getElementById('freellmKeyStatus');
+            var freellmRemoveKey = document.getElementById('freellmRemoveKey');
+            if (freellmKeyStatus) freellmKeyStatus.style.display = (provider === 'freellm') ? 'inline' : 'none';
+            if (freellmRemoveKey) freellmRemoveKey.style.display = (provider === 'freellm' && _freellmSavedKey) ? 'inline-block' : 'none';
+            if (_freellmModelsTimer) {
+                clearInterval(_freellmModelsTimer);
+                _freellmModelsTimer = null;
+            }
 
             // Update API key link
             var linkEl = document.getElementById('cloudApiKeyLink');
@@ -2733,6 +2818,12 @@
             if (apiKeyEl) {
                 apiKeyEl.value = _aiKeysCache[provider] || '';
             }
+            var apiKeyHelp = document.getElementById('cloudApiKeyHelp');
+            if (apiKeyHelp) {
+                apiKeyHelp.textContent = provider === 'freellm' ?
+                    'Required: enter the API key configured in FreeLLM API.' :
+                    'Enter your API key from the provider dashboard.';
+            }
 
             var modelEl = document.getElementById('cloudModel');
             if (!modelEl) return;
@@ -2747,7 +2838,7 @@
             });
             // Restore saved model for this provider from cache, or use first option
             var savedModel = _aiModelsCache[provider];
-            if (savedModel && list.indexOf(savedModel) !== -1) {
+            if (savedModel && (provider === 'freellm' || list.indexOf(savedModel) !== -1)) {
                 modelEl.value = savedModel;
             } else if (list.length > 0) {
                 modelEl.value = list[0];
@@ -2755,6 +2846,12 @@
             // Check OCR engine compatibility with new provider
             var ocrEl = document.getElementById('ocrEngine');
             if (ocrEl) checkOcrEngineWarning(provider, ocrEl.value);
+            if (provider === 'freellm') {
+                refreshFreellmModels();
+                _freellmModelsTimer = setInterval(function() {
+                    if (document.getElementById('aiProvider').value === 'freellm') refreshFreellmModels();
+                }, 30000);
+            }
         };
 
         var VISION_PROVIDERS = ['gemini', 'groq'];
@@ -2793,23 +2890,28 @@
                 allProviders.forEach(function(p) {
                     var fm = fieldMap[p];
                     if (fm) {
-                        _aiKeysCache[p] = settings[fm.key] || '';
+                        _aiKeysCache[p] = p === 'freellm' ? '' : (settings[fm.key] || '');
                         _aiModelsCache[p] = settings[fm.model] || '';
                     }
                 });
+                _freellmSavedKey = !!settings.freellm_api_key_saved;
+                var freellmKeyStatus = document.getElementById('freellmKeyStatus');
+                if (freellmKeyStatus) freellmKeyStatus.textContent = _freellmSavedKey ? 'Saved API key is configured' :
+                    (settings.freellm_api_key_configured ? 'API key is configured from the environment' : 'No saved API key');
                 // Set current provider's key
                 if (mapping && apiKeyEl) {
                     apiKeyEl.value = _aiKeysCache[provider] || '';
                 }
-                if (typeof onAiProviderChange === 'function') onAiProviderChange();
+                if (provider !== 'freellm' && typeof onAiProviderChange === 'function') onAiProviderChange();
                 if (mapping && modelEl) {
                     setCloudModelValue(_aiModelsCache[provider] || '');
                 }
                 if (provider === 'freellm') {
                     var baseEl = document.getElementById('freellmBaseUrl');
                     var presetEl = document.getElementById('freellmPreset');
-                    if (baseEl) baseEl.value = settings.freellm_base_url || 'http://localhost:7070/v1';
-                    if (presetEl) presetEl.value = 'custom';
+                    if (baseEl) baseEl.value = settings.freellm_base_url || FREELLM_LOCAL_URL;
+                    if (presetEl) presetEl.value = settings.freellm_preset || (baseEl && baseEl.value === FREELLM_LOCAL_URL ? 'localhost' : 'custom');
+                    onAiProviderChange();
                 }
                 var ocrEngineEl = document.getElementById('ocrEngine');
                 if (ocrEngineEl) {
@@ -2840,6 +2942,12 @@
             if (provider === 'freellm') {
                 var baseUrlEl = document.getElementById('freellmBaseUrl');
                 payload.freellm_base_url = baseUrlEl ? baseUrlEl.value.trim() : '';
+                if (!payload.freellm_base_url) {
+                    showToast('Enter the FreeLLM base URL ending in /v1', 'error', 4000);
+                    return Promise.reject(new Error('FreeLLM base URL is required'));
+                }
+                var presetEl = document.getElementById('freellmPreset');
+                payload.freellm_preset = presetEl ? presetEl.value : 'custom';
             }
             var ocrEngineEl = document.getElementById('ocrEngine');
             if (ocrEngineEl) payload.ocr_engine = ocrEngineEl.value;
@@ -2848,7 +2956,7 @@
                 var modelEl = document.getElementById('cloudModel');
                 var keyVal = apiKeyEl ? apiKeyEl.value.trim() : '';
                 var modelVal = modelEl ? modelEl.value.trim() : '';
-                payload[mapping.key] = keyVal;
+                if (provider !== 'freellm' || keyVal) payload[mapping.key] = keyVal;
                 payload[mapping.model] = modelVal;
                 // Update cache so switching providers preserves unsaved keys too
                 _aiKeysCache[provider] = keyVal;
@@ -2891,6 +2999,14 @@
                 if (d.ok) {
                     if (typeof showToast === 'function') showToast('✅ ' + tSettings('ai_settings_saved_ok'), 'success', 2000);
                     else window.alert('✅ ' + tSettings('ai_settings_saved_ok'));
+                    if (provider === 'freellm') {
+                        if (document.getElementById('cloudApiKey').value.trim()) _freellmSavedKey = true;
+                        var savedStatus = document.getElementById('freellmKeyStatus');
+                        var removeButton = document.getElementById('freellmRemoveKey');
+                        if (savedStatus) savedStatus.textContent = _freellmSavedKey ? 'Saved API key is configured' : 'No saved API key';
+                        if (removeButton) removeButton.style.display = _freellmSavedKey ? 'inline-block' : 'none';
+                        refreshFreellmModels();
+                    }
                     if (typeof checkAiStatus === 'function') checkAiStatus();
                 } else {
                     if (typeof showToast === 'function') showToast('❌ ' + (d.error || tSettings('save_failed')), 'info');
@@ -3662,10 +3778,11 @@
                         if (provider === 'gemini') payload.gemini_api_key = apiKey;
                         else if (provider === 'groq') payload.groq_api_key = apiKey;
                         else if (provider === 'freellm') {
-                            payload.freellm_api_key = apiKey;
+                            if (apiKey) payload.freellm_api_key = apiKey;
                             payload.freellm_base_url = document.getElementById('freellmBaseUrl') ? document.getElementById('freellmBaseUrl').value.trim() : '';
+                            payload.freellm_preset = document.getElementById('freellmPreset') ? document.getElementById('freellmPreset').value : 'localhost';
                         }
-                        if (apiKey) payload[provider + '_model'] = model;
+                        if (provider === 'freellm' || apiKey) payload[provider + '_model'] = model;
                     }
                     var sessionToken2 = '';
                     try {

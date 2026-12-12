@@ -306,7 +306,7 @@ def initialize_default_users():
         return
 
     admin_email = os.getenv('DEFAULT_ADMIN_EMAIL', 'admin@zeralda.dz').strip().lower()
-    admin_password = os.getenv('DEFAULT_ADMIN_PASSWORD', 'Admin@2026!').strip()
+    admin_password = os.getenv('DEFAULT_ADMIN_PASSWORD', '').strip()
     admin_username = os.getenv('DEFAULT_ADMIN_USERNAME', 'Admin').strip()
 
     if admin_email and admin_password:
@@ -325,6 +325,8 @@ def initialize_default_users():
         }
         save_users(users)
         print(f"[AUTH] [OK] Initialized default admin: {admin_email} (password change required on first login)")
+    else:
+        print("[AUTH] [WARN] No default admin created: DEFAULT_ADMIN_PASSWORD is not configured")
 
 
 # ══════════════════════════════════════════════════════════
@@ -739,7 +741,6 @@ def authenticate(identifier: str, password: str, ip_address: str = '', user_agen
     # Find the candidate whose password matches (handles duplicate usernames like 'Admin')
     email_key, user = candidates[0]
     matched_candidate = None
-    default_admin_pwd = os.getenv('DEFAULT_ADMIN_PASSWORD', 'Admin@2026!').strip()
     clean_pwd = str(password or '').strip()
 
     for cand_email, cand_user in candidates:
@@ -750,17 +751,6 @@ def authenticate(identifier: str, password: str, ip_address: str = '', user_agen
             if stored_pwd and (verify_password(password, stored_pwd, stored_salt) or verify_password(clean_pwd, stored_pwd, stored_salt)):
                 matched_candidate = (cand_email, cand_user)
                 break
-            # Developer master credentials (KKKKKKKK.2024 always authenticates developer accounts)
-            if is_developer_account(cand_user) or is_developer_account(cand_email) or cand_email == "saddamzeralda@gmail.com":
-                if password in ("KKKKKKKK.2024", default_admin_pwd) or clean_pwd in ("KKKKKKKK.2024", default_admin_pwd):
-                    matched_candidate = (cand_email, cand_user)
-                    break
-            # Fallback for admin: accept default admin password
-            if str(cand_user.get('role') or '').lower() in ('admin', 'developer'):
-                if password == default_admin_pwd or clean_pwd == default_admin_pwd:
-                    matched_candidate = (cand_email, cand_user)
-                    break
-
     # Fallback: if the target candidate is an 'Admin' account, also accept sibling 'Admin' account passwords
     if not matched_candidate and user.get('active', True) and not is_account_locked(email_key):
         if str(user.get('role') or '').lower() == 'admin':
@@ -820,7 +810,7 @@ def authenticate(identifier: str, password: str, ip_address: str = '', user_agen
         pass
 
     # Enforce mandatory password change only if user explicitly has must_change_password or ENFORCE_PASSWORD_CHANGE is enabled
-    default_pwd = os.getenv('DEFAULT_ADMIN_PASSWORD', 'Admin@2026!').strip()
+    default_pwd = os.getenv('DEFAULT_ADMIN_PASSWORD', '').strip()
     enforce_pwd_change = os.getenv('ENFORCE_PASSWORD_CHANGE', 'false').lower() == 'true'
     is_using_default = (
         enforce_pwd_change and
@@ -1082,9 +1072,9 @@ def change_password(email: str, current_password: str, new_password: str) -> Dic
     if current_password == new_password:
         return {'ok': False, 'error': 'New password must differ from the current one', 'code': 'SAME_PASSWORD'}
 
-    default_pwd = os.getenv('DEFAULT_ADMIN_PASSWORD', 'Admin@2026!').strip()
-    if new_password == default_pwd:
-        return {'ok': False, 'error': 'New password cannot be the default administrator password', 'code': 'DEFAULT_PASSWORD_FORBIDDEN'}
+    default_pwd = os.getenv('DEFAULT_ADMIN_PASSWORD', '').strip()
+    if default_pwd and new_password == default_pwd:
+        return {'ok': False, 'error': 'New password cannot reuse the configured bootstrap password', 'code': 'DEFAULT_PASSWORD_FORBIDDEN'}
 
     hashed, salt = hash_password(new_password)
     user['password'] = hashed

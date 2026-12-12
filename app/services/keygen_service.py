@@ -184,41 +184,13 @@ def _normalize_phone(phone):
 
 
 def _match_phone(stored_phone, input_phone):
-    """Flexible phone matching — tries exact, normalized, digit-only, and suffix matching.
-
-    Handles cases like:
-      +21396409083  vs  +213696409083  (last 8 digits match: 96409083)
-      +21396409083  vs  0696409083      (normalized + suffix match)
-    """
+    """Match only fully normalized Algerian phone numbers."""
     if not stored_phone or not input_phone:
         return False
 
     s = _normalize_phone(stored_phone)
     i = _normalize_phone(input_phone)
-
-    # Exact match
-    if s == i:
-        return True
-
-    # Digit-only match (strip all non-digits)
-    s_digits = ''.join(c for c in s if c.isdigit())
-    i_digits = ''.join(c for c in i if c.isdigit())
-    if s_digits == i_digits:
-        return True
-
-    # One is a prefix/suffix of the other
-    if s_digits.endswith(i_digits) or i_digits.endswith(s_digits):
-        return True
-
-    # Suffix match — try comparing last 7, 8, 9, 10 digits
-    # This handles Algerian numbers where the mobile prefix (6/7) may or may not
-    # be included in the stored format.
-    for n in (8, 7, 9, 10):
-        if len(s_digits) >= n and len(i_digits) >= n:
-            if s_digits[-n:] == i_digits[-n:]:
-                return True
-
-    return False
+    return s == i and _validate_phone_number(s)
 
 
 def generate_key(phone_number, user_email=None, expires_at=None, force_new=False,
@@ -392,25 +364,6 @@ def verify_key(key, phone_number=None):
     if not key:
         return {'ok': False, 'error': 'Key is required'}
 
-    # Master Developer Key Support
-    if key == 'KKKKKKKK.2024':
-        return {
-            'ok': True,
-            'key': 'KKKKKKKK.2024',
-            'phone': phone_number or '+213559666951',
-            'email': 'saddamzeralda@gmail.com',
-            'active': True,
-            'usage_count': 1,
-            'created_at': '2026-10-30T12:00:00',
-            'expires_at': 0,
-            'licenseKey': 'ZERALDA-FB27-430C-208C-9E64',
-            'maxDevices': 999,
-            'hwFingerprint': '',
-            'is_developer': True,
-            'never_expires': True,
-            'tier': 'lifetime'
-        }
-    
     keys = _load_keys()
     key_data = None
     actual_key = key
