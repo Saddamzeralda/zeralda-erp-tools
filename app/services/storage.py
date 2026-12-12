@@ -983,6 +983,14 @@ def write_key(key: str, value: Any) -> None:
         store = _store_cache if _store_cache is not None else {}
         old_val = store.get(key)
         value = _sanitize_store_value(value)
+
+        # Protect zeralda-settings.companies from being wiped to [] by unhydrated clients
+        if key == "zeralda-settings" and isinstance(value, dict) and not value.get("companies"):
+            existing_companies = (old_val.get("companies") if isinstance(old_val, dict) else None) or store.get("zeralda-companies")
+            if isinstance(existing_companies, list) and len(existing_companies) > 0:
+                value["companies"] = existing_companies
+                if not value.get("activeCompanyId") and isinstance(old_val, dict) and old_val.get("activeCompanyId"):
+                    value["activeCompanyId"] = old_val["activeCompanyId"]
         if is_critical_collection_key(key):
             old_lst = _parse_list_safe(old_val)
             new_lst = _parse_list_safe(value)
