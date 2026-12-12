@@ -1578,6 +1578,24 @@
           }
           try { localStorage.setItem('zeralda-settings', str); } catch (_) {}
           renderCompanySwitcher();
+        } else {
+          fetch('/api/store?key=zeralda-companies', {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (cData) {
+            var cVal = cData && cData.value;
+            if (typeof cVal === 'string') { try { cVal = JSON.parse(cVal); } catch (_) {} }
+            if (Array.isArray(cVal) && cVal.length) {
+              var cStr = JSON.stringify(cVal);
+              if (window.ZS && typeof window.ZS.setItem === 'function') {
+                window.ZS.setItem('zeralda-companies', cStr);
+              }
+              try { localStorage.setItem('zeralda-companies', cStr); } catch (_) {}
+              renderCompanySwitcher();
+            }
+          })
+          .catch(function () {});
         }
       })
       .catch(function () {});
